@@ -78,9 +78,11 @@ export default function AdminTeacherDetail() {
   }
 
   const { teacher, groups: assignedGroups, courses: teacherCourses, totalHeldLectures } = profile;
+  // exclude groups already assigned to this teacher (they're already listed above);
+  // groups assigned to a different teacher are still selectable — assigning re-assigns them
   const assignableGroups = groups.filter(
     (g) =>
-      !g.teacherId &&
+      String(g.teacherId?._id || g.teacherId || "") !== id &&
       (!newGroup.courseId || g.courseId?._id === newGroup.courseId || g.courseId === newGroup.courseId)
   );
 
@@ -173,11 +175,18 @@ export default function AdminTeacherDetail() {
           </select>
           <select value={newGroup.groupId} onChange={(e) => setNewGroup({ ...newGroup, groupId: e.target.value })}>
             <option value="">-- ჯგუფი --</option>
-            {assignableGroups.map((g) => <option key={g._id} value={g._id}>{g.name}</option>)}
+            {assignableGroups.map((g) => (
+              <option key={g._id} value={g._id}>
+                {g.name}{g.teacherId ? ` (ლექტორი: ${g.teacherId.firstName} ${g.teacherId.lastName})` : ""}
+              </option>
+            ))}
           </select>
         </div>
         <button type="submit">მიბმა</button>
-        {!assignableGroups.length && <p className="admin-hint">თავისუფალი ჯგუფი არ არის</p>}
+        {!assignableGroups.length && <p className="admin-hint">ჯგუფი ვერ მოიძებნა</p>}
+        {newGroup.groupId && groups.find((g) => g._id === newGroup.groupId)?.teacherId && (
+          <p className="admin-hint">ეს ჯგუფი უკვე მიბმულია სხვა ლექტორზე — მიბმისას შეიცვლება.</p>
+        )}
       </form>
     </AdminLayout>
   );
