@@ -55,25 +55,36 @@ export default function AdminGroups() {
   const validSlots = schedule.filter((s) => s.startTime && s.endTime);
   const groupsById = useMemo(() => new Map(groups.map((g) => [g._id, g])), [groups]);
 
-  // every student, annotated with why they're busy (if any of their groups' lecture
-  // times overlap this group's schedule) — busy students stay visible but unselectable
+  // every student, annotated with why they can't be added: either already enrolled in
+  // another group of this same course, or busy at an overlapping lecture time — either
+  // way they stay visible but unselectable, with the reason shown
   const studentsWithAvailability = useMemo(() => {
     return students.map((student) => {
       let conflict = null;
-      for (const e of student.enrollments || []) {
-        const enrolledGroup = groupsById.get(e.groupId);
-        if (!enrolledGroup?.schedule?.length) continue;
-        for (const slot of enrolledGroup.schedule) {
-          if (validSlots.some((newSlot) => slotsOverlap(slot, newSlot))) {
-            conflict = { groupName: enrolledGroup.name, day: slot.day, time: `${slot.startTime}-${slot.endTime}` };
-            break;
-          }
-        }
-        if (conflict) break;
+
+      const alreadyInCourse = form.courseId && (student.enrollments || []).some((e) => e.courseId === form.courseId);
+      if (alreadyInCourse) {
+        const courseName = courses.find((c) => c._id === form.courseId)?.name || "ამ კურსზე";
+        conflict = { message: `უკვე რეგისტრირებულია: ${courseName}` };
       }
+
+      if (!conflict) {
+        for (const e of student.enrollments || []) {
+          const enrolledGroup = groupsById.get(e.groupId);
+          if (!enrolledGroup?.schedule?.length) continue;
+          for (const slot of enrolledGroup.schedule) {
+            if (validSlots.some((newSlot) => slotsOverlap(slot, newSlot))) {
+              conflict = { message: `დაკავებულია: ${enrolledGroup.name} (${slot.day} ${slot.startTime}-${slot.endTime})` };
+              break;
+            }
+          }
+          if (conflict) break;
+        }
+      }
+
       return { ...student, conflict };
     });
-  }, [students, groupsById, validSlots]);
+  }, [students, groupsById, validSlots, form.courseId, courses]);
 
   const filteredStudents = studentsWithAvailability.filter((s) => {
     const q = studentSearch.trim().toLowerCase();
@@ -223,9 +234,7 @@ export default function AdminGroups() {
                   />
                   <span>
                     {s.firstName} {s.lastName}
-                    {s.conflict && (
-                      <small>დაკავებულია: {s.conflict.groupName} ({s.conflict.day} {s.conflict.time})</small>
-                    )}
+                    {s.conflict && <small>{s.conflict.message}</small>}
                   </span>
                 </label>
               ))}
