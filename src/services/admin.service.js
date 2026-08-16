@@ -8,6 +8,10 @@ export const listStudents = () => api.get("/admin/students").then((r) => r.data)
 export const createStudent = (body) => api.post("/admin/students", body).then((r) => r.data);
 export const updateStudent = (id, body) => api.put(`/admin/students/${id}`, body).then((r) => r.data);
 export const deleteStudent = (id) => api.delete(`/admin/students/${id}`).then((r) => r.data);
+export const getStudentProfile = (id) => api.get(`/admin/students/${id}`).then((r) => r.data);
+export const addStudentEnrollment = (id, body) => api.post(`/admin/students/${id}/enrollments`, body).then((r) => r.data);
+export const removeStudentEnrollment = (id, enrollmentId) =>
+  api.delete(`/admin/students/${id}/enrollments/${enrollmentId}`).then((r) => r.data);
 
 export const listParents = () => api.get("/admin/parents").then((r) => r.data);
 export const linkParent = (id, studentId) => api.put(`/admin/parents/${id}/link`, { studentId }).then((r) => r.data);

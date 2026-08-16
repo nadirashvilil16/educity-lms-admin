@@ -1,14 +1,29 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { AdminLayout } from "../components/AdminLayout";
 import { listStudents, createStudent, deleteStudent, listCourses, listGroups } from "../services/admin.service";
+import { GEORGIA_REGIONS } from "../constants/regions";
 
-const EMPTY_FORM = { firstName: "", lastName: "", email: "", password: "", phone: "", age: "", courseId: "", groupId: "" };
+const EMPTY_FORM = { firstName: "", lastName: "", email: "", password: "", phone: "", region: "", birthDate: "" };
+const EMPTY_ENROLLMENT = { courseId: "", groupId: "" };
+
+function calculateAge(birthDate) {
+  if (!birthDate) return null;
+  const dob = new Date(birthDate);
+  if (Number.isNaN(dob.getTime())) return null;
+  const now = new Date();
+  let age = now.getFullYear() - dob.getFullYear();
+  const hadBirthday = now.getMonth() > dob.getMonth() || (now.getMonth() === dob.getMonth() && now.getDate() >= dob.getDate());
+  if (!hadBirthday) age -= 1;
+  return age;
+}
 
 export default function AdminStudents() {
   const [students, setStudents] = useState([]);
   const [courses, setCourses] = useState([]);
   const [groups, setGroups] = useState([]);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [enrollments, setEnrollments] = useState([{ ...EMPTY_ENROLLMENT }]);
   const [saving, setSaving] = useState(false);
 
   function load() {
@@ -19,12 +34,26 @@ export default function AdminStudents() {
 
   useEffect(load, []);
 
+  function updateEnrollment(index, patch) {
+    setEnrollments((prev) => prev.map((e, i) => (i === index ? { ...e, ...patch } : e)));
+  }
+
+  function addEnrollmentRow() {
+    setEnrollments((prev) => [...prev, { ...EMPTY_ENROLLMENT }]);
+  }
+
+  function removeEnrollmentRow(index) {
+    setEnrollments((prev) => prev.filter((_, i) => i !== index));
+  }
+
   async function handleCreate(event) {
     event.preventDefault();
     setSaving(true);
     try {
-      await createStudent(form);
+      const cleanEnrollments = enrollments.filter((e) => e.courseId && e.groupId);
+      await createStudent({ ...form, enrollments: cleanEnrollments });
       setForm(EMPTY_FORM);
+      setEnrollments([{ ...EMPTY_ENROLLMENT }]);
       load();
     } finally {
       setSaving(false);
@@ -36,7 +65,9 @@ export default function AdminStudents() {
     load();
   }
 
-  const groupsForCourse = groups.filter((g) => !form.courseId || g.courseId?._id === form.courseId || g.courseId === form.courseId);
+  function groupsForCourse(courseId) {
+    return groups.filter((g) => !courseId || g.courseId?._id === courseId || g.courseId === courseId);
+  }
 
   return (
     <AdminLayout title="სტუდენტების მართვა">
@@ -48,33 +79,68 @@ export default function AdminStudents() {
           <input type="email" placeholder="ელფოსტა" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
           <input type="password" placeholder="პაროლი" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
           <input placeholder="ტელეფონი" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-          <input type="number" placeholder="ასაკი" value={form.age} onChange={(e) => setForm({ ...form, age: e.target.value })} />
-          <select value={form.courseId} onChange={(e) => setForm({ ...form, courseId: e.target.value, groupId: "" })}>
-            <option value="">-- კურსი --</option>
-            {courses.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+          <select value={form.region} onChange={(e) => setForm({ ...form, region: e.target.value })}>
+            <option value="">-- რეგიონი --</option>
+            {GEORGIA_REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
           </select>
-          <select value={form.groupId} onChange={(e) => setForm({ ...form, groupId: e.target.value })}>
-            <option value="">-- ჯგუფი --</option>
-            {groupsForCourse.map((g) => <option key={g._id} value={g._id}>{g.name}</option>)}
-          </select>
+          <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
+            დაბადების თარიღი
+            <input type="date" value={form.birthDate} onChange={(e) => setForm({ ...form, birthDate: e.target.value })} />
+          </label>
+          {form.birthDate && <span className="admin-hint" style={{ alignSelf: "center", margin: 0 }}>ასაკი: {calculateAge(form.birthDate)}</span>}
         </div>
-        <button type="submit" disabled={saving}>{saving ? "იმატება..." : "დამატება"}</button>
+
+        <h2 style={{ fontSize: 14 }}>კურსები (არასავალდებულო)</h2>
+        {enrollments.map((enrollment, index) => (
+          <div className="admin-form__grid" key={index}>
+            <select
+              value={enrollment.courseId}
+              onChange={(e) => updateEnrollment(index, { courseId: e.target.value, groupId: "" })}
+            >
+              <option value="">-- კურსი --</option>
+              {courses.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+            </select>
+            <select
+              value={enrollment.groupId}
+              onChange={(e) => updateEnrollment(index, { groupId: e.target.value })}
+            >
+              <option value="">-- ჯგუფი --</option>
+              {groupsForCourse(enrollment.courseId).map((g) => <option key={g._id} value={g._id}>{g.name}</option>)}
+            </select>
+            {enrollments.length > 1 && (
+              <button type="button" className="admin-link-btn" onClick={() => removeEnrollmentRow(index)}>წაშლა</button>
+            )}
+          </div>
+        ))}
+        <button type="button" className="admin-link-btn" onClick={addEnrollmentRow} style={{ marginBottom: 14 }}>
+          + კურსის დამატება
+        </button>
+
+        <div>
+          <button type="submit" disabled={saving}>{saving ? "იმატება..." : "დამატება"}</button>
+        </div>
       </form>
 
       <div className="admin-table-wrap">
         <table className="admin-table">
           <thead>
-            <tr><th>სახელი</th><th>ელფოსტა</th><th>კურსი</th><th>ჯგუფი</th><th>სტატუსი</th><th></th></tr>
+            <tr><th>სახელი</th><th>ელფოსტა</th><th>კურსები</th><th>სტატუსი</th><th></th></tr>
           </thead>
           <tbody>
             {students.map((s) => (
               <tr key={s._id}>
-                <td>{s.firstName} {s.lastName}</td>
+                <td><Link to={`/students/${s._id}`}>{s.firstName} {s.lastName}</Link></td>
                 <td>{s.email}</td>
-                <td>{courses.find((c) => c._id === s.courseId)?.name || "—"}</td>
-                <td>{groups.find((g) => g._id === s.groupId)?.name || "—"}</td>
+                <td>
+                  {s.enrollments?.length
+                    ? s.enrollments.map((e) => e.courseName).filter(Boolean).join(", ")
+                    : "—"}
+                </td>
                 <td><span className={`admin-status is-${s.status}`}>{s.status}</span></td>
-                <td><button type="button" className="admin-link-btn" onClick={() => handleDelete(s._id)}>წაშლა</button></td>
+                <td className="admin-table__actions">
+                  <Link className="admin-link-btn" to={`/students/${s._id}`}>ნახვა</Link>
+                  <button type="button" className="admin-link-btn" onClick={() => handleDelete(s._id)}>წაშლა</button>
+                </td>
               </tr>
             ))}
           </tbody>
