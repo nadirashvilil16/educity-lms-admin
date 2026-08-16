@@ -55,19 +55,27 @@ export default function AdminGroups() {
   const validSlots = schedule.filter((s) => s.startTime && s.endTime);
   const groupsById = useMemo(() => new Map(groups.map((g) => [g._id, g])), [groups]);
 
-  const availableStudents = useMemo(() => {
-    if (!validSlots.length) return [];
-    return students.filter((student) => {
-      const busy = (student.enrollments || []).some((e) => {
+  // every student, annotated with why they're busy (if any of their groups' lecture
+  // times overlap this group's schedule) — busy students stay visible but unselectable
+  const studentsWithAvailability = useMemo(() => {
+    return students.map((student) => {
+      let conflict = null;
+      for (const e of student.enrollments || []) {
         const enrolledGroup = groupsById.get(e.groupId);
-        if (!enrolledGroup?.schedule?.length) return false;
-        return enrolledGroup.schedule.some((slot) => validSlots.some((newSlot) => slotsOverlap(slot, newSlot)));
-      });
-      return !busy;
+        if (!enrolledGroup?.schedule?.length) continue;
+        for (const slot of enrolledGroup.schedule) {
+          if (validSlots.some((newSlot) => slotsOverlap(slot, newSlot))) {
+            conflict = { groupName: enrolledGroup.name, day: slot.day, time: `${slot.startTime}-${slot.endTime}` };
+            break;
+          }
+        }
+        if (conflict) break;
+      }
+      return { ...student, conflict };
     });
   }, [students, groupsById, validSlots]);
 
-  const filteredAvailableStudents = availableStudents.filter((s) => {
+  const filteredStudents = studentsWithAvailability.filter((s) => {
     const q = studentSearch.trim().toLowerCase();
     if (!q) return true;
     return `${s.firstName} ${s.lastName}`.toLowerCase().includes(q);
@@ -164,7 +172,7 @@ export default function AdminGroups() {
           <div className="admin-modal" onClick={(e) => e.stopPropagation()}>
             <div className="admin-modal__header">
               <h2>სტუდენტების არჩევა</h2>
-              <p className="admin-modal__note">ნაჩვენებია მხოლოდ ამ განრიგის საათებში თავისუფალი სტუდენტების სია</p>
+              <p className="admin-modal__note">მონიშვნა შესაძლებელია მხოლოდ იმ სტუდენტებისთვის, ვინც ამ განრიგის საათებში თავისუფალია — დაკავებულები ნაჩვენებია მიზეზთან ერთად</p>
             </div>
             <input
               className="admin-modal__search"
@@ -173,17 +181,23 @@ export default function AdminGroups() {
               onChange={(e) => setStudentSearch(e.target.value)}
             />
             <div className="admin-modal__list">
-              {filteredAvailableStudents.map((s) => (
-                <label className="admin-modal__row" key={s._id}>
+              {filteredStudents.map((s) => (
+                <label className={`admin-modal__row${s.conflict ? " is-disabled" : ""}`} key={s._id}>
                   <input
                     type="checkbox"
+                    disabled={!!s.conflict}
                     checked={selectedStudentIds.includes(s._id)}
                     onChange={() => toggleStudent(s._id)}
                   />
-                  {s.firstName} {s.lastName}
+                  <span>
+                    {s.firstName} {s.lastName}
+                    {s.conflict && (
+                      <small>დაკავებულია: {s.conflict.groupName} ({s.conflict.day} {s.conflict.time})</small>
+                    )}
+                  </span>
                 </label>
               ))}
-              {!filteredAvailableStudents.length && <p className="admin-empty">თავისუფალი სტუდენტი ვერ მოიძებნა</p>}
+              {!filteredStudents.length && <p className="admin-empty">სტუდენტი ვერ მოიძებნა</p>}
             </div>
             <div className="admin-modal__footer">
               <span className="admin-hint" style={{ margin: 0 }}>არჩეულია: {selectedStudentIds.length}</span>
