@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { AdminLayout } from "../components/AdminLayout";
 import { listTeachers, createTeacher, deleteTeacher } from "../services/admin.service";
+import { GEORGIA_REGIONS } from "../constants/regions";
 
-const EMPTY_FORM = { firstName: "", lastName: "", email: "", password: "", phone: "" };
+const EMPTY_FORM = { firstName: "", lastName: "", email: "", password: "", phone: "", region: "", birthDate: "" };
 
 export default function AdminTeachers() {
   const [teachers, setTeachers] = useState([]);
@@ -42,6 +44,14 @@ export default function AdminTeachers() {
           <input type="email" placeholder="ელფოსტა" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
           <input type="password" placeholder="პაროლი" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
           <input placeholder="ტელეფონი" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+          <select value={form.region} onChange={(e) => setForm({ ...form, region: e.target.value })}>
+            <option value="">-- რეგიონი --</option>
+            {GEORGIA_REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
+          </select>
+          <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
+            დაბადების თარიღი
+            <input type="date" value={form.birthDate} onChange={(e) => setForm({ ...form, birthDate: e.target.value })} />
+          </label>
         </div>
         <button type="submit" disabled={saving}>{saving ? "იმატება..." : "დამატება"}</button>
       </form>
@@ -52,10 +62,13 @@ export default function AdminTeachers() {
           <tbody>
             {teachers.map((t) => (
               <tr key={t._id}>
-                <td>{t.firstName} {t.lastName}</td>
+                <td><Link to={`/teachers/${t._id}`}>{t.firstName} {t.lastName}</Link></td>
                 <td>{t.email}</td>
                 <td>{t.phone || "—"}</td>
-                <td><button type="button" className="admin-link-btn" onClick={() => handleDelete(t._id)}>წაშლა</button></td>
+                <td className="admin-table__actions">
+                  <Link className="admin-link-btn" to={`/teachers/${t._id}`}>ნახვა</Link>
+                  <button type="button" className="admin-link-btn" onClick={() => handleDelete(t._id)}>წაშლა</button>
+                </td>
               </tr>
             ))}
           </tbody>

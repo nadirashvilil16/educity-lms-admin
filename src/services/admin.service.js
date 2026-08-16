@@ -20,6 +20,9 @@ export const listTeachers = () => api.get("/admin/teachers").then((r) => r.data)
 export const createTeacher = (body) => api.post("/admin/teachers", body).then((r) => r.data);
 export const updateTeacher = (id, body) => api.put(`/admin/teachers/${id}`, body).then((r) => r.data);
 export const deleteTeacher = (id) => api.delete(`/admin/teachers/${id}`).then((r) => r.data);
+export const getTeacherProfile = (id) => api.get(`/admin/teachers/${id}`).then((r) => r.data);
+export const assignTeacherGroup = (id, groupId) => api.post(`/admin/teachers/${id}/groups`, { groupId }).then((r) => r.data);
+export const removeTeacherGroup = (id, groupId) => api.delete(`/admin/teachers/${id}/groups/${groupId}`).then((r) => r.data);
 
 export const listCourses = () => api.get("/admin/courses").then((r) => r.data);
 export const createCourse = (body) => api.post("/admin/courses", body).then((r) => r.data);
