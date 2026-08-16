@@ -1,6 +1,7 @@
 import api from "./api";
 
 export const getDashboard = () => api.get("/admin/dashboard").then((r) => r.data);
+export const getRecentActivity = () => api.get("/admin/activity").then((r) => r.data);
 export const getAttendanceOverview = (params) => api.get("/admin/attendance", { params }).then((r) => r.data);
 
 export const listStudents = () => api.get("/admin/students").then((r) => r.data);

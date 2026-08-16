@@ -40,6 +40,14 @@ body {
 .admin-kpi-card { padding: 20px; border-radius: 16px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.08); display: flex; flex-direction: column; gap: 8px; }
 .admin-kpi-card__label { color: #65717d; font-size: 13px; font-weight: 700; }
 .admin-kpi-card__value { font-size: 32px; font-weight: 700; color: #163e64; }
+.admin-kpi-card--warn { background: #fff8ee; }
+.admin-kpi-card--warn .admin-kpi-card__value { color: #c0392b; }
+.admin-kpi-card__hint { color: #8a6300; font-size: 12px; }
+
+.admin-section-title { margin: 32px 0 14px; font-size: 18px; color: #071c31; }
+.admin-activity-list { display: grid; gap: 8px; }
+.admin-activity-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 16px; border-radius: 12px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.06); font-size: 14px; }
+.admin-activity-row small { color: #8994a0; white-space: nowrap; }
 
 /* ---- forms ---- */
 .admin-form { padding: 20px 24px; border-radius: 16px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: 28px; }
