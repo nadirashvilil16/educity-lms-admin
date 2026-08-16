@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { AdminLayout } from "../components/AdminLayout";
 import { listGroups, createGroup, deleteGroup, listCourses, listTeachers } from "../services/admin.service";
 
-const EMPTY_FORM = { name: "", courseId: "", teacherId: "", day: "Monday", startTime: "", endTime: "" };
+const EMPTY_FORM = { name: "", courseId: "", teacherId: "" };
+const EMPTY_SLOT = { day: "Monday", startTime: "", endTime: "" };
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 export default function AdminGroups() {
@@ -10,6 +11,7 @@ export default function AdminGroups() {
   const [courses, setCourses] = useState([]);
   const [teachers, setTeachers] = useState([]);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [schedule, setSchedule] = useState([{ ...EMPTY_SLOT }]);
   const [saving, setSaving] = useState(false);
 
   function load() {
@@ -20,6 +22,18 @@ export default function AdminGroups() {
 
   useEffect(load, []);
 
+  function updateSlot(index, patch) {
+    setSchedule((prev) => prev.map((s, i) => (i === index ? { ...s, ...patch } : s)));
+  }
+
+  function addSlot() {
+    setSchedule((prev) => [...prev, { ...EMPTY_SLOT }]);
+  }
+
+  function removeSlot(index) {
+    setSchedule((prev) => prev.filter((_, i) => i !== index));
+  }
+
   async function handleCreate(event) {
     event.preventDefault();
     setSaving(true);
@@ -28,9 +42,10 @@ export default function AdminGroups() {
         name: form.name,
         courseId: form.courseId,
         teacherId: form.teacherId || undefined,
-        schedule: form.startTime && form.endTime ? [{ day: form.day, startTime: form.startTime, endTime: form.endTime }] : [],
+        schedule: schedule.filter((s) => s.startTime && s.endTime),
       });
       setForm(EMPTY_FORM);
+      setSchedule([{ ...EMPTY_SLOT }]);
       load();
     } finally {
       setSaving(false);
@@ -56,13 +71,28 @@ export default function AdminGroups() {
             <option value="">-- ლექტორი --</option>
             {teachers.map((t) => <option key={t._id} value={t._id}>{t.firstName} {t.lastName}</option>)}
           </select>
-          <select value={form.day} onChange={(e) => setForm({ ...form, day: e.target.value })}>
-            {DAYS.map((d) => <option key={d} value={d}>{d}</option>)}
-          </select>
-          <input type="time" value={form.startTime} onChange={(e) => setForm({ ...form, startTime: e.target.value })} />
-          <input type="time" value={form.endTime} onChange={(e) => setForm({ ...form, endTime: e.target.value })} />
         </div>
-        <button type="submit" disabled={saving}>{saving ? "იმატება..." : "დამატება"}</button>
+
+        <h2 style={{ fontSize: 14 }}>ლექციების განრიგი (კვირაში რამდენჯერაც საჭიროა)</h2>
+        {schedule.map((slot, index) => (
+          <div className="admin-form__grid" key={index}>
+            <select value={slot.day} onChange={(e) => updateSlot(index, { day: e.target.value })}>
+              {DAYS.map((d) => <option key={d} value={d}>{d}</option>)}
+            </select>
+            <input type="time" value={slot.startTime} onChange={(e) => updateSlot(index, { startTime: e.target.value })} />
+            <input type="time" value={slot.endTime} onChange={(e) => updateSlot(index, { endTime: e.target.value })} />
+            {schedule.length > 1 && (
+              <button type="button" className="admin-link-btn" onClick={() => removeSlot(index)}>წაშლა</button>
+            )}
+          </div>
+        ))}
+        <button type="button" className="admin-link-btn" onClick={addSlot} style={{ marginBottom: 14 }}>
+          + ლექციის დამატება
+        </button>
+
+        <div>
+          <button type="submit" disabled={saving}>{saving ? "იმატება..." : "დამატება"}</button>
+        </div>
       </form>
 
       <div className="admin-table-wrap">
