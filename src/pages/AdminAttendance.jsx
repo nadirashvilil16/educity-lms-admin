@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
 import { AdminLayout } from "../components/AdminLayout";
 import {
   getGroupsAttendance,
@@ -14,7 +15,9 @@ const fmtDate = (value) => new Date(value).toLocaleDateString("ka-GE");
 const fmtDateTime = (value) => new Date(value).toLocaleString("ka-GE");
 
 export default function AdminAttendance() {
-  const [view, setView] = useState("groups"); // "groups" | "lectures" | "detail"
+  const { groupId, lectureId } = useParams();
+  const navigate = useNavigate();
+  const view = lectureId ? "detail" : groupId ? "lectures" : "groups";
 
   const [courses, setCourses] = useState([]);
   const [groups, setGroups] = useState([]);
@@ -22,10 +25,7 @@ export default function AdminAttendance() {
   const [filters, setFilters] = useState({ date: todayStr(), courseId: "", groupId: "", teacherId: "" });
   const [overview, setOverview] = useState([]);
 
-  const [selectedGroup, setSelectedGroup] = useState(null);
   const [lecturesData, setLecturesData] = useState(null);
-
-  const [selectedLecture, setSelectedLecture] = useState(null);
   const [lectureDetail, setLectureDetail] = useState(null);
 
   useEffect(() => {
@@ -34,38 +34,23 @@ export default function AdminAttendance() {
     listTeachers().then(setTeachers);
   }, []);
 
-  function loadOverview() {
+  useEffect(() => {
+    if (view !== "groups") return;
     const params = Object.fromEntries(Object.entries(filters).filter(([, v]) => v));
     getGroupsAttendance(params).then(setOverview);
-  }
+  }, [view, filters]);
 
-  useEffect(loadOverview, [filters]);
+  useEffect(() => {
+    if (!groupId) return;
+    getGroupLectures(groupId).then(setLecturesData);
+  }, [groupId]);
 
-  function openGroup(group) {
-    setSelectedGroup(group);
-    setView("lectures");
-    getGroupLectures(group._id).then(setLecturesData);
-  }
+  useEffect(() => {
+    if (!groupId || !lectureId) return;
+    getLectureDetail(groupId, lectureId).then(setLectureDetail);
+  }, [groupId, lectureId]);
 
-  function openLecture(lecture) {
-    setSelectedLecture(lecture);
-    setView("detail");
-    getLectureDetail(selectedGroup._id, lecture._id).then(setLectureDetail);
-  }
-
-  function backToGroups() {
-    setView("groups");
-    setSelectedGroup(null);
-    setLecturesData(null);
-    loadOverview();
-  }
-
-  function backToLectures() {
-    setView("lectures");
-    setSelectedLecture(null);
-    setLectureDetail(null);
-    getGroupLectures(selectedGroup._id).then(setLecturesData);
-  }
+  const groupName = lecturesData?.group?.name || groups.find((g) => g._id === groupId)?.name || "";
 
   return (
     <AdminLayout title="დასწრების კონტროლი">
@@ -89,17 +74,30 @@ export default function AdminAttendance() {
 
           <div className="admin-table-wrap">
             <table className="admin-table">
-              <thead><tr><th>ჯგუფი</th><th>კურსი</th><th>ლექტორი</th><th>სტუდენტები</th><th>დაესწრო</th><th>გააცდინა</th><th></th></tr></thead>
+              <thead>
+                <tr>
+                  <th>ჯგუფი</th><th>კურსი</th><th>ლექტორი</th><th>სტუდენტები</th>
+                  <th>ბოლო ლექციას დაესწრო</th><th>ბოლო ლექცია გააცდინა</th><th></th>
+                </tr>
+              </thead>
               <tbody>
                 {overview.map((g) => (
-                  <tr key={g._id} onClick={() => openGroup(g)} style={{ cursor: "pointer" }}>
+                  <tr key={g._id} onClick={() => navigate(`/attendance/groups/${g._id}`)} style={{ cursor: "pointer" }}>
                     <td>{g.name}</td>
                     <td>{g.courseName || "—"}</td>
                     <td>{g.teacherName || "—"}</td>
                     <td>{g.total}</td>
                     <td>{g.hasLecture ? g.attended : "—"}</td>
                     <td>{g.hasLecture ? g.missed : "—"}</td>
-                    <td><button type="button" className="admin-link-btn" onClick={(e) => { e.stopPropagation(); openGroup(g); }}>ნახვა</button></td>
+                    <td>
+                      <button
+                        type="button"
+                        className="admin-link-btn"
+                        onClick={(e) => { e.stopPropagation(); navigate(`/attendance/groups/${g._id}`); }}
+                      >
+                        ნახვა
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -109,18 +107,18 @@ export default function AdminAttendance() {
         </>
       )}
 
-      {view === "lectures" && selectedGroup && (
+      {view === "lectures" && (
         <>
-          <button type="button" className="admin-link-btn" onClick={backToGroups} style={{ marginBottom: 16 }}>
+          <button type="button" className="admin-link-btn" onClick={() => navigate("/attendance")} style={{ marginBottom: 16 }}>
             ← ჯგუფების სია
           </button>
-          <h2 className="admin-section-title" style={{ marginTop: 0 }}>{selectedGroup.name} — ლექციები</h2>
+          <h2 className="admin-section-title" style={{ marginTop: 0 }}>{groupName} — ლექციები</h2>
           <div className="admin-table-wrap">
             <table className="admin-table">
               <thead><tr><th>თარიღი</th><th>თემა</th><th>დაესწრო</th><th>გააცდინა</th><th>სტატუსი</th></tr></thead>
               <tbody>
                 {(lecturesData?.lectures || []).map((l) => (
-                  <tr key={l._id} onClick={() => openLecture(l)} style={{ cursor: "pointer" }}>
+                  <tr key={l._id} onClick={() => navigate(`/attendance/groups/${groupId}/lectures/${l._id}`)} style={{ cursor: "pointer" }}>
                     <td>{fmtDate(l.date)}</td>
                     <td>{l.topic || l.title || "—"}</td>
                     <td>{l.attended}</td>
@@ -139,13 +137,18 @@ export default function AdminAttendance() {
         </>
       )}
 
-      {view === "detail" && selectedGroup && selectedLecture && (
+      {view === "detail" && (
         <>
-          <button type="button" className="admin-link-btn" onClick={backToLectures} style={{ marginBottom: 16 }}>
-            ← {selectedGroup.name} — ლექციები
+          <button
+            type="button"
+            className="admin-link-btn"
+            onClick={() => navigate(`/attendance/groups/${groupId}`)}
+            style={{ marginBottom: 16 }}
+          >
+            ← {groupName} — ლექციები
           </button>
           <h2 className="admin-section-title" style={{ marginTop: 0 }}>
-            {selectedGroup.name} — {fmtDate(selectedLecture.date)}
+            {groupName}{lectureDetail?.lecture && ` — ${fmtDate(lectureDetail.lecture.date)}`}
           </h2>
 
           <div className="admin-table-wrap">

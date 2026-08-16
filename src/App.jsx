@@ -27,6 +27,8 @@ export default function App() {
         <Route path="/courses" element={<ProtectedRoute><AdminCourses /></ProtectedRoute>} />
         <Route path="/groups" element={<ProtectedRoute><AdminGroups /></ProtectedRoute>} />
         <Route path="/attendance" element={<ProtectedRoute><AdminAttendance /></ProtectedRoute>} />
+        <Route path="/attendance/groups/:groupId" element={<ProtectedRoute><AdminAttendance /></ProtectedRoute>} />
+        <Route path="/attendance/groups/:groupId/lectures/:lectureId" element={<ProtectedRoute><AdminAttendance /></ProtectedRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AuthProvider>
