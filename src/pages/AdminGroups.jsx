@@ -81,6 +81,32 @@ export default function AdminGroups() {
     return `${s.firstName} ${s.lastName}`.toLowerCase().includes(q);
   });
 
+  // same idea for teachers: flag ones who already have a lecture at an overlapping time
+  const teachersWithAvailability = useMemo(() => {
+    return teachers.map((teacher) => {
+      let conflict = null;
+      const teacherGroups = groups.filter((g) => String(g.teacherId?._id || g.teacherId || "") === teacher._id);
+      for (const g of teacherGroups) {
+        if (!g.schedule?.length) continue;
+        for (const slot of g.schedule) {
+          if (validSlots.some((newSlot) => slotsOverlap(slot, newSlot))) {
+            conflict = { groupName: g.name, day: slot.day, time: `${slot.startTime}-${slot.endTime}` };
+            break;
+          }
+        }
+        if (conflict) break;
+      }
+      return { ...teacher, conflict };
+    });
+  }, [teachers, groups, validSlots]);
+
+  // if the schedule changes after a teacher was picked and that now conflicts, clear the pick
+  useEffect(() => {
+    if (!form.teacherId) return;
+    const picked = teachersWithAvailability.find((t) => t._id === form.teacherId);
+    if (picked?.conflict) setForm((f) => ({ ...f, teacherId: "" }));
+  }, [teachersWithAvailability]);
+
   function toggleStudent(id) {
     setSelectedStudentIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   }
@@ -133,9 +159,15 @@ export default function AdminGroups() {
           </select>
           <select value={form.teacherId} onChange={(e) => setForm({ ...form, teacherId: e.target.value })}>
             <option value="">-- ლექტორი --</option>
-            {teachers.map((t) => <option key={t._id} value={t._id}>{t.firstName} {t.lastName}</option>)}
+            {teachersWithAvailability.map((t) => (
+              <option key={t._id} value={t._id} disabled={!!t.conflict}>
+                {t.firstName} {t.lastName}
+                {t.conflict ? ` — დაკავებულია (${t.conflict.groupName}, ${t.conflict.day} ${t.conflict.time})` : ""}
+              </option>
+            ))}
           </select>
         </div>
+        {!validSlots.length && <p className="admin-hint">ლექტორის თავისუფლობის სანახავად ჯერ მიუთითეთ განრიგი</p>}
 
         <h2 style={{ fontSize: 14 }}>ლექციების განრიგი (კვირაში რამდენჯერაც საჭიროა)</h2>
         {schedule.map((slot, index) => (
