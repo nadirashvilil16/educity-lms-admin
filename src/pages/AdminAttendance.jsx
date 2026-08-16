@@ -67,6 +67,7 @@ export default function AdminAttendance() {
     <AdminLayout title="დასწრების კონტროლი">
       {view === "groups" && (
         <>
+          <p className="admin-hint">თითოეული ჯგუფისთვის ნაჩვენებია მისი ბოლო ლექცია არჩეულ თარიღამდე (ან მასზე)</p>
           <div className="admin-filters">
             <input type="date" value={filters.date} onChange={(e) => setFilters({ ...filters, date: e.target.value })} />
             <select value={filters.courseId} onChange={(e) => setFilters({ ...filters, courseId: e.target.value })}>
@@ -87,7 +88,7 @@ export default function AdminAttendance() {
             <table className="admin-table">
               <thead>
                 <tr>
-                  <th>ჯგუფი</th><th>კურსი</th><th>ლექტორი</th><th>სტუდენტები</th>
+                  <th>ჯგუფი</th><th>კურსი</th><th>ლექტორი</th><th>სტუდენტები</th><th>ბოლო ლექცია</th>
                   <th>ბოლო ლექციას დაესწრო</th><th>ბოლო ლექცია გააცდინა</th><th></th>
                 </tr>
               </thead>
@@ -98,6 +99,7 @@ export default function AdminAttendance() {
                     <td>{g.courseName || "—"}</td>
                     <td>{g.teacherName || "—"}</td>
                     <td>{g.total}</td>
+                    <td>{g.hasLecture ? fmtDate(g.lastLectureDate) : "—"}</td>
                     <td>{g.hasLecture ? g.attended : "—"}</td>
                     <td>{g.hasLecture ? g.missed : "—"}</td>
                     <td>
