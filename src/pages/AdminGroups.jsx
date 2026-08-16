@@ -1,23 +1,41 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AdminLayout } from "../components/AdminLayout";
-import { listGroups, createGroup, deleteGroup, listCourses, listTeachers } from "../services/admin.service";
+import {
+  listGroups,
+  createGroup,
+  deleteGroup,
+  listCourses,
+  listTeachers,
+  listStudents,
+  addStudentEnrollment,
+} from "../services/admin.service";
 
 const EMPTY_FORM = { name: "", courseId: "", teacherId: "" };
 const EMPTY_SLOT = { day: "Monday", startTime: "", endTime: "" };
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
+function slotsOverlap(a, b) {
+  return a.day === b.day && a.startTime < b.endTime && b.startTime < a.endTime;
+}
+
 export default function AdminGroups() {
   const [groups, setGroups] = useState([]);
   const [courses, setCourses] = useState([]);
   const [teachers, setTeachers] = useState([]);
+  const [students, setStudents] = useState([]);
   const [form, setForm] = useState(EMPTY_FORM);
   const [schedule, setSchedule] = useState([{ ...EMPTY_SLOT }]);
   const [saving, setSaving] = useState(false);
+
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [studentSearch, setStudentSearch] = useState("");
+  const [selectedStudentIds, setSelectedStudentIds] = useState([]);
 
   function load() {
     listGroups().then(setGroups);
     listCourses().then(setCourses);
     listTeachers().then(setTeachers);
+    listStudents().then(setStudents);
   }
 
   useEffect(load, []);
@@ -34,18 +52,56 @@ export default function AdminGroups() {
     setSchedule((prev) => prev.filter((_, i) => i !== index));
   }
 
+  const validSlots = schedule.filter((s) => s.startTime && s.endTime);
+  const groupsById = useMemo(() => new Map(groups.map((g) => [g._id, g])), [groups]);
+
+  const availableStudents = useMemo(() => {
+    if (!validSlots.length) return [];
+    return students.filter((student) => {
+      const busy = (student.enrollments || []).some((e) => {
+        const enrolledGroup = groupsById.get(e.groupId);
+        if (!enrolledGroup?.schedule?.length) return false;
+        return enrolledGroup.schedule.some((slot) => validSlots.some((newSlot) => slotsOverlap(slot, newSlot)));
+      });
+      return !busy;
+    });
+  }, [students, groupsById, validSlots]);
+
+  const filteredAvailableStudents = availableStudents.filter((s) => {
+    const q = studentSearch.trim().toLowerCase();
+    if (!q) return true;
+    return `${s.firstName} ${s.lastName}`.toLowerCase().includes(q);
+  });
+
+  function toggleStudent(id) {
+    setSelectedStudentIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
+  function openPicker() {
+    setStudentSearch("");
+    setPickerOpen(true);
+  }
+
   async function handleCreate(event) {
     event.preventDefault();
     setSaving(true);
     try {
-      await createGroup({
+      const group = await createGroup({
         name: form.name,
         courseId: form.courseId,
         teacherId: form.teacherId || undefined,
-        schedule: schedule.filter((s) => s.startTime && s.endTime),
+        schedule: validSlots,
       });
+      if (selectedStudentIds.length) {
+        await Promise.all(
+          selectedStudentIds.map((studentId) =>
+            addStudentEnrollment(studentId, { courseId: form.courseId, groupId: group._id })
+          )
+        );
+      }
       setForm(EMPTY_FORM);
       setSchedule([{ ...EMPTY_SLOT }]);
+      setSelectedStudentIds([]);
       load();
     } finally {
       setSaving(false);
@@ -90,10 +146,52 @@ export default function AdminGroups() {
           + ლექციის დამატება
         </button>
 
+        <h2 style={{ fontSize: 14 }}>სტუდენტები</h2>
+        <div style={{ marginBottom: 14 }}>
+          <button type="button" className="admin-link-btn" onClick={openPicker} disabled={!validSlots.length}>
+            სტუდენტების დამატება{selectedStudentIds.length ? ` (${selectedStudentIds.length})` : ""}
+          </button>
+          {!validSlots.length && <p className="admin-hint" style={{ margin: "6px 0 0" }}>ჯერ მიუთითეთ განრიგი</p>}
+        </div>
+
         <div>
           <button type="submit" disabled={saving}>{saving ? "იმატება..." : "დამატება"}</button>
         </div>
       </form>
+
+      {pickerOpen && (
+        <div className="admin-modal-overlay" onClick={() => setPickerOpen(false)}>
+          <div className="admin-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="admin-modal__header">
+              <h2>სტუდენტების არჩევა</h2>
+              <p className="admin-modal__note">ნაჩვენებია მხოლოდ ამ განრიგის საათებში თავისუფალი სტუდენტების სია</p>
+            </div>
+            <input
+              className="admin-modal__search"
+              placeholder="ძებნა სახელით ან გვარით..."
+              value={studentSearch}
+              onChange={(e) => setStudentSearch(e.target.value)}
+            />
+            <div className="admin-modal__list">
+              {filteredAvailableStudents.map((s) => (
+                <label className="admin-modal__row" key={s._id}>
+                  <input
+                    type="checkbox"
+                    checked={selectedStudentIds.includes(s._id)}
+                    onChange={() => toggleStudent(s._id)}
+                  />
+                  {s.firstName} {s.lastName}
+                </label>
+              ))}
+              {!filteredAvailableStudents.length && <p className="admin-empty">თავისუფალი სტუდენტი ვერ მოიძებნა</p>}
+            </div>
+            <div className="admin-modal__footer">
+              <span className="admin-hint" style={{ margin: 0 }}>არჩეულია: {selectedStudentIds.length}</span>
+              <button type="button" onClick={() => setPickerOpen(false)}>დახურვა</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="admin-table-wrap">
         <table className="admin-table">
