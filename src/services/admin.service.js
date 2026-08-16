@@ -2,7 +2,10 @@ import api from "./api";
 
 export const getDashboard = () => api.get("/admin/dashboard").then((r) => r.data);
 export const getRecentActivity = () => api.get("/admin/activity").then((r) => r.data);
-export const getAttendanceOverview = (params) => api.get("/admin/attendance", { params }).then((r) => r.data);
+export const getGroupsAttendance = (params) => api.get("/admin/attendance/groups", { params }).then((r) => r.data);
+export const getGroupLectures = (groupId) => api.get(`/admin/attendance/groups/${groupId}/lectures`).then((r) => r.data);
+export const getLectureDetail = (groupId, lectureId) =>
+  api.get(`/admin/attendance/groups/${groupId}/lectures/${lectureId}`).then((r) => r.data);
 
 export const listStudents = () => api.get("/admin/students").then((r) => r.data);
 export const createStudent = (body) => api.post("/admin/students", body).then((r) => r.data);
