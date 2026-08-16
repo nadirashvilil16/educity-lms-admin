@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AdminLayout } from "../components/AdminLayout";
 import { getDashboard, getRecentActivity } from "../services/admin.service";
+import { Pagination, paginate, usePageParam } from "../components/Pagination";
 
 function timeAgo(value) {
   const diffMs = Date.now() - new Date(value).getTime();
@@ -15,11 +16,14 @@ function timeAgo(value) {
 export default function AdminDashboard() {
   const [data, setData] = useState(null);
   const [activity, setActivity] = useState(null);
+  const [page, setPage] = usePageParam();
 
   useEffect(() => {
     getDashboard().then(setData);
     getRecentActivity().then(setActivity);
   }, []);
+
+  const activityPage = paginate(activity || [], page);
 
   return (
     <AdminLayout title="მთავარი">
@@ -52,13 +56,14 @@ export default function AdminDashboard() {
       <h2 className="admin-section-title">დღევანდელი აქტივობები</h2>
       <div className="admin-activity-list">
         {!activity ? <p className="admin-empty">იტვირთება...</p>
-          : activity.length ? activity.map((event, index) => (
+          : activity.length ? activityPage.pageItems.map((event, index) => (
             <div className="admin-activity-row" key={index}>
               <span>{event.message}</span>
               <small>{timeAgo(event.at)}</small>
             </div>
           )) : <p className="admin-empty">აქტივობა ჯერ არ არის დაფიქსირებული</p>}
       </div>
+      {activity?.length ? <Pagination page={activityPage.page} totalPages={activityPage.totalPages} onChange={setPage} /> : null}
     </AdminLayout>
   );
 }

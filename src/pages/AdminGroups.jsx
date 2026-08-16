@@ -9,6 +9,7 @@ import {
   listStudents,
   addStudentEnrollment,
 } from "../services/admin.service";
+import { Pagination, paginate, usePageParam } from "../components/Pagination";
 
 const EMPTY_FORM = { name: "", courseId: "", teacherId: "" };
 const EMPTY_SLOT = { day: "Monday", startTime: "", endTime: "" };
@@ -30,6 +31,7 @@ export default function AdminGroups() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [studentSearch, setStudentSearch] = useState("");
   const [selectedStudentIds, setSelectedStudentIds] = useState([]);
+  const [page, setPage] = usePageParam();
 
   function load() {
     listGroups().then(setGroups);
@@ -158,6 +160,8 @@ export default function AdminGroups() {
     load();
   }
 
+  const { pageItems: pageGroups, totalPages } = paginate(groups, page);
+
   return (
     <AdminLayout title="ჯგუფების მართვა">
       <form className="admin-form" onSubmit={handleCreate}>
@@ -252,7 +256,7 @@ export default function AdminGroups() {
         <table className="admin-table">
           <thead><tr><th>სახელი</th><th>კურსი</th><th>ლექტორი</th><th>სტუდენტები</th><th>განრიგი</th><th></th></tr></thead>
           <tbody>
-            {groups.map((g) => (
+            {pageGroups.map((g) => (
               <tr key={g._id}>
                 <td>{g.name}</td>
                 <td>{g.courseId?.name || "—"}</td>
@@ -266,6 +270,7 @@ export default function AdminGroups() {
         </table>
         {!groups.length && <p className="admin-empty">ჯგუფები ჯერ არ არის</p>}
       </div>
+      <Pagination page={page} totalPages={totalPages} onChange={setPage} />
     </AdminLayout>
   );
 }

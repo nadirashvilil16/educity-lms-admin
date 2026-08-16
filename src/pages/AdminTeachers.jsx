@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { AdminLayout } from "../components/AdminLayout";
 import { listTeachers, createTeacher, deleteTeacher } from "../services/admin.service";
 import { GEORGIA_REGIONS } from "../constants/regions";
+import { Pagination, paginate, usePageParam } from "../components/Pagination";
 
 const EMPTY_FORM = { firstName: "", lastName: "", email: "", password: "", phone: "", region: "", birthDate: "" };
 
@@ -10,6 +11,7 @@ export default function AdminTeachers() {
   const [teachers, setTeachers] = useState([]);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [page, setPage] = usePageParam();
 
   function load() {
     listTeachers().then(setTeachers);
@@ -33,6 +35,8 @@ export default function AdminTeachers() {
     await deleteTeacher(id);
     load();
   }
+
+  const { pageItems: pageTeachers, totalPages } = paginate(teachers, page);
 
   return (
     <AdminLayout title="ლექტორების მართვა">
@@ -60,7 +64,7 @@ export default function AdminTeachers() {
         <table className="admin-table">
           <thead><tr><th>სახელი</th><th>ელფოსტა</th><th>ტელეფონი</th><th></th></tr></thead>
           <tbody>
-            {teachers.map((t) => (
+            {pageTeachers.map((t) => (
               <tr key={t._id}>
                 <td><Link to={`/teachers/${t._id}`}>{t.firstName} {t.lastName}</Link></td>
                 <td>{t.email}</td>
@@ -75,6 +79,7 @@ export default function AdminTeachers() {
         </table>
         {!teachers.length && <p className="admin-empty">ლექტორები ჯერ არ არის</p>}
       </div>
+      <Pagination page={page} totalPages={totalPages} onChange={setPage} />
     </AdminLayout>
   );
 }

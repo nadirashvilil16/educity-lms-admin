@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AdminLayout } from "../components/AdminLayout";
 import { listCourses, createCourse, deleteCourse } from "../services/admin.service";
+import { Pagination, paginate, usePageParam } from "../components/Pagination";
 
 const EMPTY_FORM = { name: "", description: "", durationWeeks: "", totalLectures: "" };
 
@@ -8,6 +9,7 @@ export default function AdminCourses() {
   const [courses, setCourses] = useState([]);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [page, setPage] = usePageParam();
 
   function load() {
     listCourses().then(setCourses);
@@ -32,6 +34,8 @@ export default function AdminCourses() {
     load();
   }
 
+  const { pageItems: pageCourses, totalPages } = paginate(courses, page);
+
   return (
     <AdminLayout title="კურსების მართვა">
       <form className="admin-form" onSubmit={handleCreate}>
@@ -49,7 +53,7 @@ export default function AdminCourses() {
         <table className="admin-table">
           <thead><tr><th>სახელი</th><th>ხანგრძლივობა</th><th>ლექციები</th><th></th></tr></thead>
           <tbody>
-            {courses.map((c) => (
+            {pageCourses.map((c) => (
               <tr key={c._id}>
                 <td>{c.name}</td>
                 <td>{c.durationWeeks ? `${c.durationWeeks} კვირა` : "—"}</td>
@@ -61,6 +65,7 @@ export default function AdminCourses() {
         </table>
         {!courses.length && <p className="admin-empty">კურსები ჯერ არ არის</p>}
       </div>
+      <Pagination page={page} totalPages={totalPages} onChange={setPage} />
     </AdminLayout>
   );
 }

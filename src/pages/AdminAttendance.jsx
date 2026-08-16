@@ -9,6 +9,7 @@ import {
   listGroups,
   listTeachers,
 } from "../services/admin.service";
+import { Pagination, paginate, usePageParam } from "../components/Pagination";
 
 const todayStr = () => new Date().toISOString().slice(0, 10);
 const fmtDate = (value) => new Date(value).toLocaleDateString("ka-GE");
@@ -27,6 +28,11 @@ export default function AdminAttendance() {
 
   const [lecturesData, setLecturesData] = useState(null);
   const [lectureDetail, setLectureDetail] = useState(null);
+
+  const [page, setPage] = usePageParam("page");
+  const [lecturesPage, setLecturesPage] = usePageParam("lecturesPage");
+  const [studentsPage, setStudentsPage] = usePageParam("studentsPage");
+  const [assignmentsPage, setAssignmentsPage] = usePageParam("assignmentsPage");
 
   useEffect(() => {
     listCourses().then(setCourses);
@@ -51,6 +57,11 @@ export default function AdminAttendance() {
   }, [groupId, lectureId]);
 
   const groupName = lecturesData?.group?.name || groups.find((g) => g._id === groupId)?.name || "";
+
+  const { pageItems: pageOverview, totalPages: overviewTotalPages } = paginate(overview, page);
+  const { pageItems: pageLectures, totalPages: lecturesTotalPages } = paginate(lecturesData?.lectures || [], lecturesPage);
+  const { pageItems: pageStudents, totalPages: studentsTotalPages } = paginate(lectureDetail?.students || [], studentsPage);
+  const { pageItems: pageAssignments, totalPages: assignmentsTotalPages } = paginate(lectureDetail?.assignments || [], assignmentsPage);
 
   return (
     <AdminLayout title="დასწრების კონტროლი">
@@ -81,7 +92,7 @@ export default function AdminAttendance() {
                 </tr>
               </thead>
               <tbody>
-                {overview.map((g) => (
+                {pageOverview.map((g) => (
                   <tr key={g._id} onClick={() => navigate(`/attendance/groups/${g._id}`)} style={{ cursor: "pointer" }}>
                     <td>{g.name}</td>
                     <td>{g.courseName || "—"}</td>
@@ -104,6 +115,7 @@ export default function AdminAttendance() {
             </table>
             {!overview.length && <p className="admin-empty">ჯგუფები ვერ მოიძებნა</p>}
           </div>
+          <Pagination page={page} totalPages={overviewTotalPages} onChange={setPage} />
         </>
       )}
 
@@ -117,7 +129,7 @@ export default function AdminAttendance() {
             <table className="admin-table">
               <thead><tr><th>თარიღი</th><th>თემა</th><th>დაესწრო</th><th>გააცდინა</th><th>სტატუსი</th></tr></thead>
               <tbody>
-                {(lecturesData?.lectures || []).map((l) => (
+                {pageLectures.map((l) => (
                   <tr key={l._id} onClick={() => navigate(`/attendance/groups/${groupId}/lectures/${l._id}`)} style={{ cursor: "pointer" }}>
                     <td>{fmtDate(l.date)}</td>
                     <td>{l.topic || l.title || "—"}</td>
@@ -134,6 +146,7 @@ export default function AdminAttendance() {
             </table>
             {!lecturesData?.lectures?.length && <p className="admin-empty">ლექციები ვერ მოიძებნა</p>}
           </div>
+          <Pagination page={lecturesPage} totalPages={lecturesTotalPages} onChange={setLecturesPage} />
         </>
       )}
 
@@ -155,7 +168,7 @@ export default function AdminAttendance() {
             <table className="admin-table">
               <thead><tr><th>სტუდენტი</th><th>სტატუსი</th></tr></thead>
               <tbody>
-                {(lectureDetail?.students || []).map((row) => (
+                {pageStudents.map((row) => (
                   <tr key={row.student._id}>
                     <td>{row.student.firstName} {row.student.lastName}</td>
                     <td>
@@ -173,9 +186,10 @@ export default function AdminAttendance() {
             </table>
             {!lectureDetail?.students?.length && <p className="admin-empty">სტუდენტები არ არიან</p>}
           </div>
+          <Pagination page={studentsPage} totalPages={studentsTotalPages} onChange={setStudentsPage} />
 
           <h2 className="admin-section-title">ამ დღეს მიცემული დავალებები</h2>
-          {(lectureDetail?.assignments || []).map((a) => (
+          {pageAssignments.map((a) => (
             <div className="admin-table-wrap" key={a._id} style={{ marginBottom: 16 }}>
               <div style={{ padding: "14px 16px 0" }}>
                 <strong>{a.title}</strong>
@@ -199,6 +213,7 @@ export default function AdminAttendance() {
             </div>
           ))}
           {!lectureDetail?.assignments?.length && <p className="admin-empty">ამ დღეს დავალება არ მიცემულა</p>}
+          <Pagination page={assignmentsPage} totalPages={assignmentsTotalPages} onChange={setAssignmentsPage} />
         </>
       )}
     </AdminLayout>

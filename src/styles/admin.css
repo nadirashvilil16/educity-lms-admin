@@ -67,6 +67,13 @@ body {
 .admin-table__actions select { padding: 6px 8px; border: 1px solid #dfe3e7; border-radius: 6px; font: inherit; }
 .admin-link-btn { padding: 6px 12px; border: 1px solid #dfe3e7; border-radius: 6px; background: #fff; font: inherit; font-size: 13px; cursor: pointer; }
 .admin-link-btn:hover { background: #f4f6f8; }
+.admin-link-btn:disabled { opacity: .4; cursor: not-allowed; }
+.admin-link-btn:disabled:hover { background: #fff; }
+
+/* ---- pagination ---- */
+.admin-pagination { display: flex; align-items: center; gap: 6px; margin-top: 14px; }
+.admin-pagination .admin-link-btn { min-width: 34px; text-align: center; padding: 6px 10px; }
+.admin-pagination .admin-link-btn.is-active { background: #143b65; border-color: #143b65; color: #fff; }
 
 .admin-status { padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 700; }
 .admin-status.is-active, .admin-status.is-accepted { background: rgba(52,168,83,.15); color: #1e7a37; }

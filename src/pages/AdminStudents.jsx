@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { AdminLayout } from "../components/AdminLayout";
 import { listStudents, createStudent, deleteStudent, listCourses, listGroups } from "../services/admin.service";
 import { GEORGIA_REGIONS } from "../constants/regions";
+import { Pagination, paginate, usePageParam } from "../components/Pagination";
 
 const EMPTY_FORM = { firstName: "", lastName: "", email: "", password: "", phone: "", region: "", birthDate: "" };
 const EMPTY_ENROLLMENT = { courseId: "", groupId: "" };
@@ -25,6 +26,7 @@ export default function AdminStudents() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [enrollments, setEnrollments] = useState([{ ...EMPTY_ENROLLMENT }]);
   const [saving, setSaving] = useState(false);
+  const [page, setPage] = usePageParam();
 
   function load() {
     listStudents().then(setStudents);
@@ -68,6 +70,8 @@ export default function AdminStudents() {
   function groupsForCourse(courseId) {
     return groups.filter((g) => !courseId || g.courseId?._id === courseId || g.courseId === courseId);
   }
+
+  const { pageItems: pageStudents, totalPages } = paginate(students, page);
 
   return (
     <AdminLayout title="სტუდენტების მართვა">
@@ -127,7 +131,7 @@ export default function AdminStudents() {
             <tr><th>სახელი</th><th>ელფოსტა</th><th>კურსები</th><th>სტატუსი</th><th></th></tr>
           </thead>
           <tbody>
-            {students.map((s) => (
+            {pageStudents.map((s) => (
               <tr key={s._id}>
                 <td><Link to={`/students/${s._id}`}>{s.firstName} {s.lastName}</Link></td>
                 <td>{s.email}</td>
@@ -147,6 +151,7 @@ export default function AdminStudents() {
         </table>
         {!students.length && <p className="admin-empty">სტუდენტები ჯერ არ არის</p>}
       </div>
+      <Pagination page={page} totalPages={totalPages} onChange={setPage} />
     </AdminLayout>
   );
 }
